@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأوقات الشرعية - النجف الأشرف</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { background:#0b1020; }
+  html,body { height:100%; color:#f2f4fa; line-height:1.25; overflow:hidden;
+    font-family:"Roboto","Noto Sans","Noto Naskh Arabic","Noto Color Emoji",sans-serif; }
+  body { background:transparent; }
+  :root { --panel:rgba(10,14,28,.45); --line:rgba(255,255,255,.14); --gold:#f0c674; --muted:rgba(235,240,255,.75); }
+  /* background layers */
+  #bg { position:fixed; inset:0; z-index:-3; background:radial-gradient(ellipse at top, #1a2550 0%, #0b1020 60%); overflow:hidden; }
+  #bg .layer { position:absolute; inset:0; opacity:0; transition:opacity 2.5s ease; }
+  #bg .layer.on { opacity:1; }
+  #bg img, #bg video { width:100%; height:100%; object-fit:cover; }
+  #bg img.kb { animation:kb 90s ease-in-out infinite alternate; }
+  @keyframes kb { from { transform:scale(1.0); } to { transform:scale(1.1) translate(-1.5%,-1%); } }
+  #shade { position:fixed; inset:0; z-index:-2;
+    background:linear-gradient(270deg, rgba(5,8,18,.55) 0%, rgba(5,8,18,.15) 28%, rgba(5,8,18,0) 45%),
+               linear-gradient(0deg, rgba(5,8,18,.55) 0%, rgba(5,8,18,0) 12%); }
+  #pattern { position:fixed; inset:0; z-index:-1; opacity:.05; pointer-events:none; background-size:22vh 22vh; }
+  #credit { position:fixed; top:1vh; left:1.2vw; font-size:1.5vh; color:rgba(255,255,255,.5); max-width:40vw;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:ltr; text-align:left; text-shadow:0 1px 3px #000; }
+  /* right column */
+  #side { position:fixed; top:3vh; right:3.5vw; width:25vw; display:flex; flex-direction:column; align-items:stretch; gap:1.6vh; }
+  .clock { direction:ltr; font-size:11vh; font-weight:700; line-height:1; text-align:right; text-shadow:0 .4vh 1.6vh rgba(0,0,0,.6); }
+  .clock small { font-size:4vh; color:var(--muted); margin-left:.8vw; font-weight:600; }
+  .dates { font-size:3.6vh; color:var(--muted); line-height:1.4; text-align:right; text-shadow:0 .3vh 1vh rgba(0,0,0,.7); }
+  .dates b { color:#fff; font-weight:600; }
+  .card { width:16vw; align-self:flex-start; background:var(--panel); border:1px solid var(--line); border-radius:1.6vh; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  .next { padding:1.2vh 1.2vw; text-align:center; }
+  .next .label { font-size:2.2vh; color:var(--muted); font-weight:700; }
+  .next .name { font-size:3vh; color:var(--gold); font-weight:700; }
+  .next .count { direction:ltr; font-size:5vh; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.15; }
+  #times { padding:.6vh .4vw; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:.75vh .8vw; border-radius:1vh; }
+  .row .n { font-size:2.6vh; color:#e6eaf5; font-weight:700; }
+  .row .v { font-size:2.9vh; font-weight:700; direction:ltr; }
+  .row.is-next { background:rgba(31,140,110,.75); }
+  .row.is-next .n { color:#fff; }
+  .row.passed { opacity:.5; }
+  .foot { font-size:1.5vh; font-weight:700; color:var(--muted); text-align:center; padding:0 .5vw .6vh; }
+  /* weather strip */
+  #wbar { position:fixed; left:0; right:0; bottom:0; height:5.2vh; display:flex; align-items:center; gap:2.2vw; padding:0 3.5vw;
+    background:rgba(6,9,20,.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border-top:1px solid var(--line);
+    font-size:2.4vh; white-space:nowrap; overflow:hidden; }
+  #wbar .wcity { color:var(--gold); font-weight:600; }
+  #wbar .wnow { font-size:2.9vh; font-weight:700; }
+  #wbar .wsm { color:var(--muted); }
+  #wbar .wsep { flex:1; }
+  #wbar .wday { color:var(--muted); }
+  #wbar .wday b { color:#fff; font-weight:600; }
+
+  #stream { position:fixed; inset:0; z-index:50; background:#000; display:none; }
+  #stream.on { display:block; }
+  #stream iframe { width:100%; height:100%; border:0; }
+  #streamBadge { position:fixed; top:2vh; right:2vw; z-index:51; display:none; background:rgba(0,0,0,.55); color:#fff;
+    font-size:2.6vh; font-weight:700; padding:.8vh 1.2vw; border-radius:1vh; }
+  #streamBadge.on { display:block; }
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="shade"></div><div id="pattern"></div><div id="credit"></div>
+<div id="side">
+  <div class="clock" id="clock">--:--</div>
+  <div class="dates"><b id="hijri"></b><br><span id="greg"></span></div>
+  <div class="card next">
+    <div class="label">المتبقي على</div>
+    <div class="name" id="nextName">—</div>
+    <div class="count" id="countdown">--:--:--</div>
+  </div>
+  <div class="card"><div id="times"></div>
+    <div class="foot">الحساب الجعفري</div></div>
+</div>
+<div id="wbar"></div>
+<div id="stream"></div><div id="streamBadge"></div>
+<script>
+// ===== Settings =====
+var CFG = { lat: 32.0, lng: 44.33, tz: 3, fajrAngle: 16, maghribAngle: 4,
+            offsets: { fajr:0, sunrise:0, dhuhr:0, maghrib:0, midnight:0 }, hijriOffset: 0 };
+
+// ===== Prayer time math (PrayTimes.org algorithm, Ja'fari) =====
+var D2R = Math.PI/180;
+function fix(a,b){ a = a - b*Math.floor(a/b); return a<0 ? a+b : a; }
+function julian(y,m,d){ if(m<=2){y-=1;m+=12;} var A=Math.floor(y/100), B=2-A+Math.floor(A/4);
+  return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5; }
+function sunPos(jd){ var D=jd-2451545.0, g=fix(357.529+0.98560028*D,360), q=fix(280.459+0.98564736*D,360),
+  L=fix(q+1.915*Math.sin(g*D2R)+0.020*Math.sin(2*g*D2R),360), e=23.439-0.00000036*D,
+  RA=fix(Math.atan2(Math.cos(e*D2R)*Math.sin(L*D2R),Math.cos(L*D2R))/D2R,360)/15,
+  dec=Math.asin(Math.sin(e*D2R)*Math.sin(L*D2R))/D2R; return {dec:dec, eqt:q/15-RA}; }
+function computeDay(date){
+  var J = julian(date.getFullYear(), date.getMonth()+1, date.getDate()) - CFG.lng/(15*24);
+  function mid(t){ return fix(12 - sunPos(J+t).eqt, 24); }
+  function ang(a,t,ccw){ var s=sunPos(J+t), n=mid(t);
+    var T=Math.acos((-Math.sin(a*D2R)-Math.sin(s.dec*D2R)*Math.sin(CFG.lat*D2R))/(Math.cos(s.dec*D2R)*Math.cos(CFG.lat*D2R)))/D2R/15;
+    return n + (ccw ? -T : T); }
+  var adj = CFG.tz - CFG.lng/15;
+  return { fajr: ang(CFG.fajrAngle,5/24,true)+adj, sunrise: ang(0.833,6/24,true)+adj,
+           dhuhr: mid(12/24)+adj, sunset: ang(0.833,18/24,false)+adj, maghrib: ang(CFG.maghribAngle,18/24,false)+adj };
+}
+function atHours(base, h, offMin){ var d=new Date(base.getFullYear(),base.getMonth(),base.getDate(),0,0,0); return new Date(d.getTime()+Math.round(h*60+ (offMin||0))*60000); }
+function schedule(now){
+  var today=new Date(now.getFullYear(),now.getMonth(),now.getDate()), tom=new Date(today.getTime()+86400000), yst=new Date(today.getTime()-86400000);
+  var t=computeDay(today), n=computeDay(tom), y=computeDay(yst), o=CFG.offsets;
+  function ev(day, tt, nt){ // midnight = midpoint between this day's sunset and next day's fajr
+    var nextDay=new Date(day.getTime()+86400000);
+    var sunset=atHours(day,tt.sunset), fajrN=atHours(nextDay,nt.fajr,o.fajr);
+    return [
+      {k:'fajr',name:'أذان الفجر',t:atHours(day,tt.fajr,o.fajr)},
+      {k:'sunrise',name:'شروق الشمس',t:atHours(day,tt.sunrise,o.sunrise)},
+      {k:'dhuhr',name:'أذان الظهر',t:atHours(day,tt.dhuhr,o.dhuhr)},
+      {k:'maghrib',name:'أذان المغرب',t:atHours(day,tt.maghrib,o.maghrib)},
+      {k:'midnight',name:'منتصف الليل',t:new Date((sunset.getTime()+fajrN.getTime())/2 + o.midnight*60000)}
+    ]; }
+  var t2=computeDay(new Date(tom.getTime()+86400000));
+  return { y: ev(yst,y,t), today: ev(today,t,n), tom: ev(tom,n,t2) };
+}
+
+// ===== Display =====
+var AR = new Intl.NumberFormat('ar-EG',{useGrouping:false});
+function pad(n){ return (n<10?'0':'')+n; }
+function ar(s){ return String(s); } // Western (English) digits everywhere
+function L(s){ return '\u2066'+s+'\u2069'; } // keep numbers left-to-right
+function hm(d){ var h=d.getHours(), m=d.getMinutes(); h=h%12; if(h===0)h=12; return ar(h+':'+pad(m)); }
+function render(){
+  var now=new Date(), s=schedule(now);
+  var h=now.getHours(), ap=h<12?'AM':'PM', h12=h%12||12;
+  document.getElementById('clock').innerHTML = ar(h12+':'+pad(now.getMinutes()))+'<small>'+ap+'</small>';
+  var wd=new Intl.DateTimeFormat('ar-IQ',{weekday:'long'}).format(now);
+  var mo=new Intl.DateTimeFormat('en-US',{month:'long'}).format(now);
+  document.getElementById('greg').innerHTML = '<span dir="ltr">'+now.getDate()+' '+mo+' '+now.getFullYear()+'</span>';
+  try { var hd=new Date(now.getTime()+CFG.hijriOffset*86400000);
+    document.getElementById('hijri').textContent = wd+' '+ar(new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(hd)); } catch(e){}
+  // list shown = today's five; "midnight" belongs to the night after today's maghrib
+  var list=s.today, all=s.y.concat(s.today, s.tom), next=null;
+  for (var i=0;i<all.length;i++){ if(all[i].t>now && all[i].k!=='sunrise'){ next=all[i]; break; } }
+  // after midnight but before fajr, show the night's midnight from yesterday's list as passed
+  var box=document.getElementById('times'); box.innerHTML='';
+  list.forEach(function(p){ var d=document.createElement('div'); d.className='row'+(next&&p.k===next.k&&p.t.getTime()===next.t.getTime()?' is-next':(p.t<now?' passed':''));
+    d.innerHTML='<span class="n">'+p.name+'</span><span class="v">'+hm(p.t)+'</span>'; box.appendChild(d); });
+  if (next){ var diff=Math.max(0,Math.floor((next.t-now)/1000));
+    document.getElementById('nextName').textContent = next.name;
+    document.getElementById('countdown').textContent = ar(Math.floor(diff/3600)+':'+pad(Math.floor(diff%3600/60))+':'+pad(diff%60)); }
+}
+render(); setInterval(render, 1000);
+
+// ===== Weather (Open-Meteo, no key) =====
+var WMO={0:['☀️','صحو'],1:['🌤️','صحو غالبًا'],2:['⛅','غائم جزئيًّا'],3:['☁️','غائم'],45:['🌫️','ضباب'],48:['🌫️','ضباب'],51:['🌦️','رذاذ'],53:['🌦️','رذاذ'],55:['🌧️','رذاذ كثيف'],61:['🌦️','مطر خفيف'],63:['🌧️','مطر'],65:['🌧️','مطر غزير'],71:['🌨️','ثلج'],73:['🌨️','ثلج'],75:['❄️','ثلج كثيف'],80:['🌦️','زخات'],81:['🌧️','زخات'],82:['⛈️','زخات غزيرة'],95:['⛈️','عاصفة رعدية'],96:['⛈️','عاصفة وبرد'],99:['⛈️','عاصفة وبرد']};
+function wi(c){ return WMO[c]||['🌡️','']; }
+function weather(){
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+CFG.lat+'&longitude='+CFG.lng+'&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code&wind_speed_unit=kmh&timezone=Asia%2FBaghdad&forecast_days=4';
+  fetch(url).then(function(r){return r.json();}).then(function(j){
+    var c=j.current, d=j.daily, w=Math.round(c.wind_speed_10m);
+    var html='<span class="wcity">النجف</span>'+
+      '<span class="wnow" title="'+wi(c.weather_code)[1]+'">'+wi(c.weather_code)[0]+' '+L(Math.round(c.temperature_2m)+'°')+'</span>'+
+      '<span class="wsm">'+L('↑'+Math.round(d.temperature_2m_max[0])+'° ↓'+Math.round(d.temperature_2m_min[0])+'°')+'</span>'+
+      '<span class="wsm">💨 '+L(w+' km/h')+'</span><span class="wsep"></span>';
+    for (var i=1;i<=3;i++){ var dd=new Date(d.time[i]+'T12:00:00');
+      html+='<span class="wday"><b>'+new Intl.DateTimeFormat('ar-IQ',{weekday:'long'}).format(dd)+'</b> '+wi(d.weather_code[i])[0]+' '+L(Math.round(d.temperature_2m_max[i])+'°/'+Math.round(d.temperature_2m_min[i])+'°')+'</span>'; }
+    document.getElementById('wbar').innerHTML=html;
+  }).catch(function(){ document.getElementById('wbar').innerHTML='<span class="wsm">الطقس غير متاح الآن</span>'; });
+}
+weather(); setInterval(weather, 15*60*1000);
+
+// ===== Background: geometric pattern + rotating media =====
+(function(){
+  // 8-point star (khatam) tile, drawn as SVG
+  var c='#e3b35a', svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="none" stroke="'+c+'" stroke-width="1.2">'+
+    '<rect x="25" y="25" width="50" height="50"/><rect x="25" y="25" width="50" height="50" transform="rotate(45 50 50)"/>'+
+    '<circle cx="50" cy="50" r="12"/><path d="M0 0L25 25M100 0L75 25M0 100L25 75M100 100L75 75"/>'+
+    '<path d="M50 0V14.6M50 85.4V100M0 50H14.6M85.4 50H100"/></g></svg>';
+  document.getElementById('pattern').style.backgroundImage='url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")';
+})();
+
+var BG = {
+  minMinutes: 2, maxMinutes: 4,           // how often the background changes (random between)
+  queries: [                              // Wikimedia Commons "Featured pictures" only (curated, high quality, free licence)
+    { q: 'incategory:"Featured pictures on Wikimedia Commons" landscape mountains filetype:bitmap filew:>2500', w: 3 },
+    { q: 'incategory:"Featured pictures on Wikimedia Commons" lake reflection filetype:bitmap filew:>2500', w: 2 },
+    { q: 'incategory:"Featured pictures on Wikimedia Commons" waterfall filetype:bitmap filew:>2500', w: 1 },
+    { q: 'incategory:"Featured pictures on Wikimedia Commons" desert dunes filetype:bitmap filew:>2500', w: 1 },
+    { q: 'incategory:"Featured pictures on Wikimedia Commons" forest autumn filetype:bitmap filew:>2500', w: 1 },
+    { q: 'incategory:"Featured pictures on Wikimedia Commons" sunset sea filetype:bitmap filew:>2500', w: 1 }
+  ]
+};
+var pool = [], current = null, layers = [];
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function strip(h){ var d=document.createElement('div'); d.innerHTML=h||''; return (d.textContent||'').trim(); }
+function fetchQuery(qq){
+  var u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40'+
+        '&gsrsearch='+encodeURIComponent(qq.q)+'&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1920';
+  return fetch(u).then(function(r){ return r.json(); }).then(function(j){
+    var out=[]; var pages=(j.query&&j.query.pages)||{};
+    Object.keys(pages).forEach(function(k){ var ii=(pages[k].imageinfo||[])[0]; if(!ii) return;
+      var isVid=/^video\//.test(ii.mime);
+      if (ii.width < ii.height*1.2) return;                 // landscape only
+      if (/painting|map|drawing|flag|poster|protest|rally|portrait/i.test(pages[k].title)) return;
+      if (isVid && (!qq.video || ii.size > 80*1024*1024)) return;
+      if (!isVid && ii.width < 1600) return;
+      var m=ii.extmetadata||{};
+      out.push({ type: isVid?'video':'image', src: isVid?ii.url:(ii.thumburl||ii.url), w: qq.w,
+        credit: [strip(m.ObjectName&&m.ObjectName.value)||pages[k].title.replace(/^File:/,''), strip(m.Artist&&m.Artist.value), strip(m.LicenseShortName&&m.LicenseShortName.value), 'Wikimedia Commons'].filter(Boolean).join(' · ') });
+    });
+    return out; }).catch(function(){ return []; });
+}
+function loadPool(){
+  var cached=lsGet('bgPool3');
+  if (cached && cached.t > Date.now()-24*3600*1000 && cached.items.length) { pool=localItems().concat(cached.items); return Promise.resolve(); }
+  var all=[], i=0;
+  function step(){ if (i>=BG.queries.length) return Promise.resolve();
+    var q=BG.queries[i++]; return fetchQuery(q).then(function(r){ all=all.concat(r); return new Promise(function(ok){ setTimeout(ok, 2500); }); }).then(step); }
+  return step().then(function(){ if (all.length) lsSet('bgPool3',{t:Date.now(), items:all}); pool=localItems().concat(all); });
+}
+function localItems(){ var L=window.LOCAL_MEDIA||[]; return L.map(function(f){
+  return { type: /\.(mp4|webm|mkv|mov)$/i.test(f)?'video':'image', src:'tvbg/'+f, w:6, credit:'' }; }); }
+function pick(){ var tot=0; pool.forEach(function(p){ tot+=p.w; }); var r=Math.random()*tot;
+  for (var i=0;i<pool.length;i++){ r-=pool[i].w; if (r<=0 && pool[i]!==current) return pool[i]; } return pool[0]; }
+function show(item){
+  var bg=document.getElementById('bg'), layer=document.createElement('div'); layer.className='layer';
+  var el;
+  if (item.type==='video'){ el=document.createElement('video'); el.muted=true; el.loop=true; el.autoplay=true; el.playsInline=true; el.src=item.src;
+    el.oncanplay=function(){ el.play(); reveal(); }; el.onerror=function(){ layer.remove(); next(5); }; }
+  else { el=new Image(); el.className='kb'; el.onload=reveal; el.onerror=function(){ layer.remove(); next(5); }; el.src=item.src; }
+  layer.appendChild(el); bg.appendChild(layer);
+  var shown=false;
+  function reveal(){ if (shown) return; shown=true; requestAnimationFrame(function(){ layer.classList.add('on'); });
+    document.getElementById('credit').textContent=item.credit||'';
+    var old=layers; layers=[layer]; setTimeout(function(){ old.forEach(function(l){ var v=l.querySelector('video'); if(v){v.pause(); v.removeAttribute('src'); v.load();} l.remove(); }); }, 3000); }
+  current=item;
+}
+var timer=null;
+function next(sec){ clearTimeout(timer); timer=setTimeout(function(){ if (pool.length) show(pick()); next(); },
+  (sec!=null?sec:(BG.minMinutes+Math.random()*(BG.maxMinutes-BG.minMinutes))*60)*1000); }
+pool=localItems(); if (pool.length) show(pick());
+loadPool().then(function(){ if (!current && pool.length) show(pick()); next(); });
+setInterval(loadPool, 12*3600*1000);
+
+// ===== Live stream at prayer times (runs inside the TV, no PC needed) =====
+var STREAM = { channelId: 'UCiE5ev_voWCwuIKfc0k2hOA', fallbackVideo: 'wfr2eS31DOY',
+  prayers: ['dhuhr','maghrib'], beforeMin: 10, afterMin: 10, rampMin: 3, volLow: 50, volHigh: 100 };
+var streamState = null; // {key, start, end, adhan, name}
+function ytCmd(func, args){ var f=document.querySelector('#stream iframe'); if(!f) return;
+  f.contentWindow.postMessage(JSON.stringify({event:'command', func:func, args:args||[]}), '*'); }
+function streamWindowNow(now){
+  var s=schedule(now), list=s.y.concat(s.today, s.tom);
+  for (var i=0;i<list.length;i++){ var p=list[i]; if (STREAM.prayers.indexOf(p.k)<0) continue;
+    var a=p.t.getTime(), st=a-STREAM.beforeMin*60000, en=a+STREAM.afterMin*60000;
+    if (now.getTime()>=st && now.getTime()<en) return {key:p.k+'@'+a, start:st, end:en, adhan:p.t, name:p.name}; }
+  return null;
+}
+function startStream(w){
+  var box=document.getElementById('stream');
+  var src='https://www.youtube.com/embed/live_stream?channel='+STREAM.channelId+'&autoplay=1&controls=0&rel=0&playsinline=1&enablejsapi=1';
+  box.innerHTML='<iframe allow="autoplay; encrypted-media" src="'+src+'"></iframe>';
+  box.classList.add('on'); document.getElementById('streamBadge').classList.add('on');
+  var f=box.querySelector('iframe');
+  f.onload=function(){ setTimeout(function(){ ytCmd('unMute'); ytCmd('setVolume',[STREAM.volLow]); ytCmd('playVideo'); }, 1500); };
+  streamState=w;
+}
+function stopStream(){
+  var box=document.getElementById('stream'); box.classList.remove('on'); box.innerHTML='';
+  document.getElementById('streamBadge').classList.remove('on'); streamState=null;
+}
+function streamTick(){
+  var now=new Date(), w=streamWindowNow(now);
+  if (w && (!streamState || streamState.key!==w.key)) startStream(w);
+  if (!w && streamState) stopStream();
+  if (streamState){
+    var t=now.getTime(), r=STREAM.rampMin*60000, v=STREAM.volHigh;
+    if (t-streamState.start < r) v = STREAM.volLow + (STREAM.volHigh-STREAM.volLow)*(t-streamState.start)/r;
+    else if (streamState.end-t < r) v = STREAM.volLow + (STREAM.volHigh-STREAM.volLow)*(streamState.end-t)/r;
+    ytCmd('setVolume',[Math.round(v)]);
+    var left=Math.round((streamState.adhan-now)/60000);
+    document.getElementById('streamBadge').textContent = streamState.name + ' ' + hm(streamState.adhan) + (left>0 ? ' • بعد '+left+' د' : '');
+  }
+}
+setInterval(streamTick, 3000); streamTick();
+// test hook: add #test to the page URL to show the stream for 2 minutes now
+if (location.hash==='#test'){ var n=Date.now(); startStream({key:'test', start:n, end:n+120000, adhan:new Date(n+60000), name:'تجربة'});
+  var _w=streamWindowNow; streamWindowNow=function(now){ return now.getTime()<n+120000 ? streamState||{key:'test',start:n,end:n+120000,adhan:new Date(n+60000),name:'تجربة'} : _w(now); }; }
+</script>
+</body>
+</html>
