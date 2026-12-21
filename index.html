@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الأوقات الشرعية - النجف الأشرف</title>
@@ -338,8 +339,9 @@ function streamWindowNow(now){
 }
 function startStream(w){
   var box=document.getElementById('stream');
-  var src='https://www.youtube.com/embed/live_stream?channel='+STREAM.channelId+'&autoplay=1&controls=0&rel=0&playsinline=1&enablejsapi=1';
-  box.innerHTML='<iframe allow="autoplay; encrypted-media" src="'+src+'"></iframe>';
+  var src='https://www.youtube.com/embed/live_stream?channel='+STREAM.channelId+'&autoplay=1&controls=0&rel=0&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)+'&widget_referrer='+encodeURIComponent(location.href.split('#')[0]);
+  // YouTube error 153 = no HTTP Referer; send origin as referrer explicitly
+  box.innerHTML='<iframe allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" src="'+src+'"></iframe>';
   box.classList.add('on'); document.getElementById('streamBadge').classList.add('on');
   var f=box.querySelector('iframe');
   f.onload=function(){ setTimeout(function(){ ytCmd('unMute'); ytCmd('setVolume',[STREAM.volLow]); ytCmd('playVideo'); }, 1500); };
