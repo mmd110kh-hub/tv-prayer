@@ -324,6 +324,17 @@ pool=localItems(); if (pool.length) show(pick());
 loadPool().then(function(){ classifyPool(); if (!current && pool.length) show(pick()); next(); });
 setInterval(function(){ loadPool().then(classifyPool); }, 12*3600*1000);
 
+// ===== Self-update: after a power cut the TV may open an old cached copy; check for a newer version and reload =====
+var PAGE_VER = '8';
+function checkUpdate(){
+  if (streamState) return; // never interrupt a live stream
+  fetch(location.origin+location.pathname+'?nocache='+Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.text() : ''; })
+    .then(function(t){ var m=t.match(/var PAGE_VER = '(\d+)'/); if (m && m[1]!==PAGE_VER) location.replace(location.origin+location.pathname+'?v='+m[1]); })
+    .catch(function(){});
+}
+setTimeout(checkUpdate, 60000); setInterval(checkUpdate, 15*60000);
+window.addEventListener('online', function(){ setTimeout(checkUpdate, 5000); });
 // ===== Live stream at prayer times (runs inside the TV, no PC needed) =====
 var STREAM = { channelId: 'UCiE5ev_voWCwuIKfc0k2hOA', fallbackVideo: 'wfr2eS31DOY',
   prayers: ['dhuhr','maghrib'], beforeMin: 10, afterMin: 10, rampMin: 3, volLow: 50, volHigh: 100 };
